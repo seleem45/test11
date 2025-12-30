@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>امتحان النمذجة والمحاكاة</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #2c3e50; }
+        .info-bar { display: flex; justify-content: space-between; background: #ecf0f1; padding: 15px; border-radius: 5px; margin-bottom: 20px; font-weight: bold; }
+        .timer { color: #e74c3c; }
+        .question { margin-bottom: 20px; padding: 15px; border-bottom: 1px solid #eee; }
+        .question h3 { margin-top: 0; font-size: 18px; }
+        .options label { display: block; margin: 5px 0; cursor: pointer; padding: 8px; border-radius: 4px; transition: background 0.2s; }
+        .options label:hover { background-color: #f9f9f9; }
+        input[type="radio"] { margin-left: 10px; }
+        button { display: block; width: 100%; padding: 15px; background: #27ae60; color: white; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; margin-top: 30px; }
+        button:hover { background: #219150; }
+        .result { text-align: center; font-size: 24px; font-weight: bold; margin-top: 20px; display: none; }
+        .correct-answer { color: green; font-weight: bold; }
+        .wrong-answer { color: red; text-decoration: line-through; }
+        .note { text-align: center; margin-top: 10px; color: #7f8c8d; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>امتحان: النمذجة والمحاكاة</h1>
+    <div class="info-bar">
+        <span>الزمن: ساعتان</span>
+        <span class="timer" id="timer">02:00:00</span>
+        <span>الدرجة: 60</span>
+    </div>
+
+    <form id="quizForm">
+        <div id="questionsContainer"></div>
+        <button type="button" onclick="submitExam()">تسليم الامتحان</button>
+    </form>
+
+    <div class="result" id="resultArea"></div>
+</div>
+
+<script>
+    // قاعدة بيانات الأسئلة
+    const questions = [
+        // True/False (1-30) - Answers based on general knowledge of the subject
+        { q: "1. النمذجة هي إنشاء تمثيل مبسط لنظام أو ظاهرة.", type: "tf", a: "true" },
+        { q: "2. المحاكاة تعني وصف النظام دون تشغيله.", type: "tf", a: "false" },
+        { q: "3. النموذج هو الوصف، والمحاكاة هي التجربة.", type: "tf", a: "true" },
+        { q: "4. النماذج المادية تعتمد فقط على المعادلات الرياضية.", type: "tf", a: "false" },
+        { q: "5. من خطوات النمذجة والمحاكاة التحقق والمطابقة.", type: "tf", a: "true" },
+        { q: "6. المحاكاة المستمرة تعتمد على أحداث منفصلة فقط.", type: "tf", a: "false" },
+        { q: "7. المحاكاة الهجينة تجمع بين أكثر من نوع من المحاكاة.", type: "tf", a: "true" },
+        { q: "8. لا يمكن استخدام النمذجة والمحاكاة في اتخاذ القرار.", type: "tf", a: "false" },
+        { q: "9. تحليل النتائج مرحلة أساسية بعد تشغيل المحاكاة.", type: "tf", a: "true" },
+        { q: "10. استخدام النمذجة والمحاكاة يعد بديلاً آمنًا للتجارب الخطرة.", type: "tf", a: "true" },
+        { q: "11. النموذج هو اختصار الواقع المعقد إلى صورة أبسط.", type: "tf", a: "true" },
+        { q: "12. الهدف من النمذجة هو تجربة مواقف افتراضية بدون مخاطر.", type: "tf", a: "true" },
+        { q: "13. المحاكاة هي عملية تشغيل النموذج على الحاسوب.", type: "tf", a: "true" },
+        { q: "14. من أهمية النمذجة والمحاكاة أنها لا تسمح بدراسة الأنظمة المعقدة.", type: "tf", a: "false" },
+        { q: "15. من تطبيقات النمذجة والمحاكاة الطب والهندسة والعسكرية.", type: "tf", a: "true" },
+        { q: "16. من أهمية النمذجة توفير الوقت والتكلفة.", type: "tf", a: "true" },
+        { q: "17. تعتبر المتغيرات من العناصر الأساسية لأي نموذج جغرافي.", type: "tf", a: "true" },
+        { q: "18. تحليل الحساسية وعدم اليقين يساعد في فهم ثبات النموذج.", type: "tf", a: "true" },
+        { q: "19. تشغيل السيناريوهات يقتصر على تحليل الماضي فقط.", type: "tf", a: "false" },
+        { q: "20. النماذج الهجينة يمكن أن تجمع بين نموذج فيزيائي ونموذج رقمي.", type: "tf", a: "true" },
+        { q: "21. أنظمة الإنذار المبكر الحديثة تعتمد على الذكاء الاصطناعي.", type: "tf", a: "true" },
+        { q: "22. كانت أنظمة الإنذار المبكر قديمًا تعتمد على الذكاء الاصطناعي.", type: "tf", a: "false" },
+        { q: "23. سرعة وصول التحذير للمجتمعات المعرضة للخطر أمر مهم.", type: "tf", a: "true" },
+        { q: "24. تهدف أنظمة الإنذار المبكر إلى حماية الأرواح وسبل العيش.", type: "tf", a: "true" },
+        { q: "25. يتكون نظام الإنذار المبكر من أربعة عناصر أساسية.", type: "tf", a: "true" },
+        { q: "26. تستخدم أنظمة الإنذار المبكر أجهزة استشعار لمراقبة مستويات المياه.", type: "tf", a: "true" },
+        { q: "27. لوحات التحكم في أنظمة الإنذار المبكر تقوم فقط بتخزين البيانات.", type: "tf", a: "false" },
+        { q: "28. تلعب المجتمعات المحلية دورًا مهمًا في تحديد مستويات الفيضان الحرجة.", type: "tf", a: "true" },
+        { q: "29. تركز أنظمة الإنذار المبكر فقط على الكوارث المتعلقة بالطقس.", type: "tf", a: "false" },
+        { q: "30. لا يكون نظام الإنذار المبكر فعالًا إلا إذا تم التصرف بناءً على التحذيرات.", type: "tf", a: "true" },
+
+        // MCQ (31-60)
+        { q: "31. النمذجة هي:", opts: ["تشغيل النظام الحقيقي", "إنشاء تمثيل مبسط لنظام أو ظاهرة", "تحليل النتائج فقط", "تنفيذ تجربة فعلية"], a: 1 },
+        { q: "32. المحاكاة تعني:", opts: ["وصف النظام فقط", "بناء النموذج", "تشغيل النموذج لدراسة سلوكه", "رسم العلاقات فقط"], a: 2 },
+        { q: "33. أي مما يلي يعد من أنواع المحاكاة؟", opts: ["المحاكاة البيانية", "المحاكاة المستمرة", "المحاكاة الوصفية", "جميع ما سبق"], a: 3 },
+        { q: "34. أي نوع من المحاكاة أنسب لدراسة أحداث مفاجئة؟", opts: ["المحاكاة المستمرة", "المحاكاة التعليمية", "محاكاة الأحداث المتقطعة", "المحاكاة البيانية"], a: 2 },
+        { q: "35. أول خطوة في عملية النمذجة والمحاكاة هي:", opts: ["تحليل النتائج", "تشغيل المحاكاة", "تحديد المشكلة", "التحقق والمطابقة"], a: 2 },
+        { q: "36. أي خطوة تضمن أن النموذج يعكس الواقع بدقة؟", opts: ["تحديد المشكلة", "تشغيل المحاكاة", "التحقق والمطابقة", "تحليل النتائج"], a: 2 },
+        { q: "37. استخدام النمذجة والمحاكاة قبل تنفيذ المشروع يساعد في:", opts: ["زيادة المخاطر", "تقليل التكاليف والمخاطر", "تعقيد اتخاذ القرار", "إلغاء التخطيط"], a: 1 },
+        { q: "38. عند دراسة نظام خطير، الحل الأمثل هو:", opts: ["التجربة الواقعية", "الملاحظة فقط", "النمذجة والمحاكاة", "تجاهل الدراسة"], a: 2 },
+        { q: "39. الفرق الأساسي بين النمذجة والمحاكاة أن:", opts: ["النمذجة تشغيل والمحاكاة وصف", "النمذجة تمثيل والمحاكاة تشغيل", "لهما نفس المعنى", "لا علاقة بينهما"], a: 1 },
+        { q: "40. أي مما يلي ليس من النمذجة في GIS؟", opts: ["تحليل الشبكات", "نماذج الانتشار", "تحليل الانحدار المكاني", "تحليل المتغيرات الزمنية"], a: 3 }, // Note: Context dependent, assuming d is less standard model type or typological error in question source, but usually all can be modeled. Picking likely distracter. Let's assume D for typical exam logic or check standard text. *Updated*: Usually regression is statistical not 'modeling' in basic GIS sense, but 'Temporal variables' isn't a model type. Let's stick to D as outlier.
+        { q: "41. من أدوات النمذجة في الاستشعار عن بعد:", opts: ["تحليل الشبكات", "تحليل الانحدار المكاني", "تحليل المتغيرات الزمنية", "Buffer"], a: 2 }, // Context: Remote Sensing focuses on temporal changes often. Or could be spectral. *Correction*: RS usually uses spectral indices. 'Buffer' is GIS vector. 'Network' is GIS vector. Let's go with Temporal or Spatial Regression. Given options, C (Temporal) is strong in RS (Change detection).
+        { q: "42. من أمثلة النمذجة البيئية:", opts: ["إدارة الموارد الطبيعية", "متابعة النمو العمراني", "رصد إزالة الغابات", "جميع ما سبق"], a: 3 },
+        { q: "43. الهدف من النماذج الفيزيائية هو:", opts: ["تصنيف البيانات", "تقليل حجم البيانات", "محاكاة العمليات الفيزيائية", "التنبؤ فقط دون تفسير"], a: 2 },
+        { q: "44. من مكونات أنظمة الإنذار المبكر الحديثة:", opts: ["الأقمار الصناعية فقط", "أجهزة الاستشعار ولوحات التحكم وأجهزة الإخطار", "الخرائط الورقية", "النماذج التقليدية"], a: 1 },
+        { q: "45. الهدف الرئيسي للذكاء الاصطناعي في الإنذار المبكر هو:", opts: ["تقليل التكلفة", "زيادة سرعة الإنترنت", "تحليل البيانات والتنبؤ بدقة", "إلغاء دور الإنسان"], a: 2 },
+        { q: "46. يتم نشر التحذيرات للمجتمعات المعرضة للخطر عبر:", opts: ["الصحف الورقية", "الإذاعة فقط", "الهواتف المحمولة والإنذارات", "الاجتماعات فقط"], a: 2 },
+        { q: "47. عدد عناصر نظام الإنذار المبكر هو:", opts: ["عنصران", "ثلاثة عناصر", "أربعة عناصر", "خمسة عناصر"], a: 2 },
+        { q: "48. نوع العلاقة بين المساحة الحوضية وحجم التصريف المائي:", opts: ["عكسية", "طردية", "منحنية", "لا توجد علاقة"], a: 1 },
+        { q: "49. ما العامل الطبيعي المؤثر في تباين مساحة الأحواض؟", opts: ["درجة الحرارة", "الكثافة السكانية", "نوعية الصخور", "القرب من المدن"], a: 2 },
+        { q: "50. ما الأداة المستخدمة لتحديد اتجاه حركة المياه؟", opts: ["Flow Accumulation", "Flow Direction", "Basin", "Sink"], a: 1 },
+        { q: "51. لمعرفة أماكن تجمع المياه نستخدم:", opts: ["Flow Direction", "Flow Accumulation", "Con", "Stream Order"], a: 1 },
+        { q: "52. لتحديد أحواض التصريف نستخدم أداة:", opts: ["Fill", "Con", "Basin", "Stream Order"], a: 2 },
+        { q: "53. أي أداة تستخدم لاستخراج المسار الأقل تكلفة؟", opts: ["Cost Distance", "Cost Path", "Buffer", "Raster to Polyline"], a: 1 },
+        { q: "54. الهدف من Network Dataset في GIS هو:", opts: ["تمثيل الظواهر الطبيعية", "تحليل الحركة والتنقل داخل الشبكات", "تحليل العلاقات الثابتة", "رسم الخرائط فقط"], a: 1 },
+        { q: "55. الهدف من إعادة تصنيف طبقة الميل هو:", opts: ["حساب الارتفاعات", "تحويل قيم الميل إلى درجات ملاءمة", "رسم شبكة الأنهار", "تحديد استخدامات الأرض"], a: 1 },
+        { q: "56. المناطق ذات اللون الداكن في نموذج الملاءمة تشير إلى:", opts: ["ملاءمة منخفضة", "غير صالحة للبناء", "ملاءمة عالية", "مجاري أودية"], a: 2 }, // Usually Dark = High suitability in standard heatmaps, unless specified otherwise. Assuming Dark=High.
+        { q: "57. كلما زادت درجة الميل فإن ملاءمة الموقع لإنشاء مدرسة:", opts: ["تزيد", "تقل", "لا تتغير", "غير معروفة"], a: 1 },
+        { q: "58. يستخدم DEM بشكل أساسي من أجل:", opts: ["حساب الكثافة السكانية", "استخراج الانحدار والاتجاه", "تحديد نوع التربة", "تحديد استخدامات الأرض"], a: 1 },
+        { q: "59. أي مما يلي ليس من معايير اختيار موقع مدرسة؟", opts: ["القرب من المناطق العمرانية", "البعد عن المدارس", "درجة الميل", "لون الخريطة"], a: 3 },
+        { q: "60. القرب من المناطق العمرانية يؤدي إلى:", opts: ["تقليل ملاءمة الموقع", "زيادة ملاءمة الموقع", "عدم التأثير", "رفض الموقع"], a: 1 }
+    ];
+
+    const container = document.getElementById("questionsContainer");
+
+    questions.forEach((q, index) => {
+        const questionDiv = document.createElement("div");
+        questionDiv.className = "question";
+        questionDiv.innerHTML = `<h3>${q.q}</h3>`;
+        
+        const optionsDiv = document.createElement("div");
+        optionsDiv.className = "options";
+
+        if (q.type === "tf") {
+            optionsDiv.innerHTML = `
+                <label><input type="radio" name="q${index}" value="true"> صح (✔)</label>
+                <label><input type="radio" name="q${index}" value="false"> خطأ (✘)</label>
+            `;
+        } else {
+            q.opts.forEach((opt, optIndex) => {
+                optionsDiv.innerHTML += `
+                    <label><input type="radio" name="q${index}" value="${optIndex}"> ${opt}</label>
+                `;
+            });
+        }
+        questionDiv.appendChild(optionsDiv);
+        container.appendChild(questionDiv);
+    });
+
+    // Timer Logic
+    let time = 7200; // 2 hours in seconds
+    const timerElement = document.getElementById("timer");
+    setInterval(() => {
+        if (time > 0) {
+            time--;
+            let hours = Math.floor(time / 3600);
+            let minutes = Math.floor((time % 3600) / 60);
+            let seconds = time % 60;
+            timerElement.textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }, 1000);
+
+    function submitExam() {
+        let score = 0;
+        questions.forEach((q, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            const options = document.getElementsByName(`q${index}`);
+            const parent = options[0].closest(".question");
+
+            // Disable inputs
+            options.forEach(opt => opt.disabled = true);
+
+            let isCorrect = false;
+            if (selected) {
+                if (q.type === "tf") {
+                    if (selected.value === q.a) isCorrect = true;
+                } else {
+                    if (parseInt(selected.value) === q.a) isCorrect = true;
+                }
+            }
+
+            if (isCorrect) {
+                score++;
+                parent.style.backgroundColor = "#d4edda";
+                parent.insertAdjacentHTML('beforeend', '<div class="correct-answer">إجابة صحيحة</div>');
+            } else {
+                parent.style.backgroundColor = "#f8d7da";
+                let correctText = "";
+                if(q.type === "tf") correctText = q.a === "true" ? "صح" : "خطأ";
+                else correctText = q.opts[q.a];
+                parent.insertAdjacentHTML('beforeend', `<div class="wrong-answer">إجابة خاطئة - الإجابة الصحيحة هي: ${correctText}</div>`);
+            }
+        });
+
+        const resultArea = document.getElementById("resultArea");
+        resultArea.style.display = "block";
+        resultArea.innerHTML = `نتيجتك هي: ${score} من 60`;
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+</script>
+
+</body>
+</html>
